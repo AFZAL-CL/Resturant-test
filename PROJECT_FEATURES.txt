@@ -1,0 +1,101 @@
+# Project Features & Functionality Documentation
+
+## 1. Technology Stack
+- **Frontend:** React.js, TypeScript, Tailwind CSS, Vite
+- **Backend:** Node.js, Express.js, TypeScript
+- **Database:** MongoDB (Mongoose ODM)
+- **Real-time Communication:** WebSocket (ws)
+- **Authentication:** JWT (JSON Web Tokens)
+
+---
+
+## 2. Customer Web Application
+
+### Authentication
+- **User Registration:** Sign up with name, email, phone, and password.
+- **Login:** Secure login with JWT token management.
+- **Guest Checkout:** Ability to place orders without an account (requires name/phone).
+
+### Menu & Ordering
+- **Browse Menu:** View items by category with images and prices.
+- **Cart Management:** Add/remove items, adjust quantities, view subtotal.
+- **Checkout Modes:**
+    1.  **Delivery:**
+        -   Input delivery address.
+        -   Automatic delivery fee calculation.
+    2.  **Takeaway:**
+        -   No delivery fee applied.
+        -   Pickup instruction.
+    3.  **Dine-In:**
+        -   **QR Code Scanning:** Scans table QR code to automatically select the table and branch.
+        -   **Floor Map Selection:** Interactive visual map to manually select available tables.
+        -   **Table Validation:** Prevents booking occupied or reserved tables.
+
+### Order Tracking
+- **Real-Time Status:** Live updates of order progress (Pending -> Preparing -> Ready -> ...).
+- **Mode-Specific Views:**
+    -   **Delivery:** Shows Driver Name, Phone, Vehicle Details, Live Location (Mock), and OTP for verification.
+    -   **Dine-In:** Shows Table Number. Includes **"Call for Service / Clean Table"** button to alert staff.
+    -   **Takeaway:** Shows pickup status.
+- **Polling & WebSockets:** Hybrid approach for robust status updates.
+
+### User Profile
+- **Order History:** View list of past orders with details.
+- **Profile Management:** View user details.
+
+---
+
+## 3. Admin Web Panel
+
+### Dashboard
+- **Analytics:** View key metrics like Total Sales, Total Orders, and Total Customers.
+
+### Order Management
+- **Order List:** View all orders sorted by recency.
+- **Filtering:** Filter orders by status (Pending, Preparing, Ready, Out for Delivery, Completed).
+- **Order Details:** Expandable cards showing:
+    -   Customer Name & Phone.
+    -   Order Items & Quantities.
+    -   Delivery Address / Table Number.
+    -   Assigned Driver (for delivery).
+- **Status Workflow Control:**
+    -   **Accept/Reject:** Approve pending orders.
+    -   **Kitchen Workflow:** Mark as Preparing -> Ready.
+    -   **Delivery Workflow:** Mark as Out for Delivery -> Delivered.
+    -   **Dine-In Workflow:** Mark as Served -> **Close & Free Table**.
+- **Service Requests:** Visual **pulsing red alert** on order cards when a customer requests service (e.g., "Clean Table").
+- **Table Management:** "Close & Free Table" action automatically updates the table status to 'Available' in the database.
+
+### Driver Management
+- **Driver Assignment:** System automatically assigns available drivers to 'Ready' delivery orders.
+- **Manual Override:** (Implied) Ability to re-assign if needed.
+- **Availability Check:** Alerts admin if no drivers are available.
+
+---
+
+## 4. Backend System
+
+### Authentication & Security
+- **Role-Based Access Control (RBAC):** Distinct permissions for Admin, Manager, Staff, Driver, and Customer.
+- **Token Verification:** Middleware to protect API routes.
+
+### Order Processing Logic
+- **Status Transitions:** Enforced valid status changes.
+- **Auto-Assignment:** Logic to find the first available driver and assign them to a delivery order.
+- **Service Requests:** Endpoint to handle and broadcast customer service requests.
+
+### Table Management Logic
+- **Vacancy Automation:** Automatically marks a table as 'Available' when the associated dine-in order is completed.
+- **Floor Map Data:** API to provide table layout and current status (Occupied/Available) to the frontend.
+
+### Driver Logic
+- **Availability Toggle:** Drivers can go Online/Offline.
+- **Job Acceptance:** Logic for drivers to accept assigned jobs.
+- **OTP Verification:** Secure delivery completion using a unique 4-digit OTP.
+- **Earnings:** Tracks earnings per delivery.
+
+### Real-Time Infrastructure
+- **WebSockets:** Broadcasts events for:
+    -   New Orders (to Admin/Kitchen).
+    -   Order Status Updates (to Customer).
+    -   Service Requests (to Admin).
