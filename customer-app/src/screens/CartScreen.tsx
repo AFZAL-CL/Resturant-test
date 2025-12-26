@@ -1,64 +1,20 @@
-import React, { useState } from 'react';
-import { View, Text, FlatList, TouchableOpacity, StyleSheet, TextInput, Alert, ActivityIndicator } from 'react-native';
+import React from 'react';
+import { View, Text, FlatList, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { useCart } from '../context/CartContext';
-import { Minus, Plus, Trash2, MapPin } from 'lucide-react-native';
-import api from '../api/axios';
+import { Minus, Plus, ChevronRight } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 
 const CartScreen = () => {
-    const { cart, updateQuantity, removeFromCart, cartTotal, clearCart } = useCart();
-    const [address, setAddress] = useState('');
-    const [loading, setLoading] = useState(false);
+    const { cart, updateQuantity, cartTotal } = useCart();
     const navigation = useNavigation();
 
-    const handleCheckout = async () => {
+    const handleCheckout = () => {
         if (cart.length === 0) {
             Alert.alert('Empty Cart', 'Please add items to your cart first.');
             return;
         }
-        if (!address.trim()) {
-            Alert.alert('Address Required', 'Please enter your delivery address.');
-            return;
-        }
-
-        setLoading(true);
-        try {
-            const orderData = {
-                items: cart.map(item => ({
-                    menuItemId: item._id,
-                    name: item.name,
-                    quantity: item.quantity,
-                    price: item.price,
-                    totalPrice: item.price * item.quantity
-                })),
-                type: 'delivery',
-                deliveryAddress: {
-                    street: address,
-                    city: 'Unknown', // Could be improved
-                    zip: '00000'
-                },
-                paymentMethod: 'cash', // Default for now
-                subtotal: cartTotal,
-                tax: cartTotal * 0.05,
-                deliveryFee: 50,
-                total: cartTotal + (cartTotal * 0.05) + 50
-            };
-
-            await api.post('/orders', orderData);
-            Alert.alert('Success', 'Order placed successfully!', [
-                {
-                    text: 'OK', onPress: () => {
-                        clearCart();
-                        navigation.navigate('Home' as never);
-                    }
-                }
-            ]);
-        } catch (error: any) {
-            console.error(error);
-            Alert.alert('Error', error.response?.data?.message || 'Failed to place order');
-        } finally {
-            setLoading(false);
-        }
+        // Navigate to Address Screen
+        (navigation.navigate as any)('Address');
     };
 
     if (cart.length === 0) {
@@ -111,49 +67,16 @@ const CartScreen = () => {
             />
 
             <View style={styles.footer}>
-                <View style={styles.addressSection}>
-                    <Text style={styles.sectionTitle}>Delivery Address</Text>
-                    <View style={styles.inputContainer}>
-                        <MapPin size={20} color="#9ca3af" style={styles.inputIcon} />
-                        <TextInput
-                            style={styles.input}
-                            placeholder="Enter full address"
-                            value={address}
-                            onChangeText={setAddress}
-                            multiline
-                        />
-                    </View>
+                <View style={styles.summaryRow}>
+                    <Text style={styles.summaryLabel}>Subtotal</Text>
+                    <Text style={styles.summaryValue}>₹{cartTotal}</Text>
                 </View>
-
-                <View style={styles.summary}>
-                    <View style={styles.summaryRow}>
-                        <Text style={styles.summaryLabel}>Subtotal</Text>
-                        <Text style={styles.summaryValue}>₹{cartTotal}</Text>
-                    </View>
-                    <View style={styles.summaryRow}>
-                        <Text style={styles.summaryLabel}>Delivery Fee</Text>
-                        <Text style={styles.summaryValue}>₹50</Text>
-                    </View>
-                    <View style={styles.summaryRow}>
-                        <Text style={styles.summaryLabel}>Tax (5%)</Text>
-                        <Text style={styles.summaryValue}>₹{(cartTotal * 0.05).toFixed(2)}</Text>
-                    </View>
-                    <View style={[styles.summaryRow, styles.totalRow]}>
-                        <Text style={styles.totalLabel}>Total</Text>
-                        <Text style={styles.totalValue}>₹{(cartTotal + (cartTotal * 0.05) + 50).toFixed(2)}</Text>
-                    </View>
-                </View>
-
                 <TouchableOpacity
                     style={styles.checkoutButton}
                     onPress={handleCheckout}
-                    disabled={loading}
                 >
-                    {loading ? (
-                        <ActivityIndicator color="#fff" />
-                    ) : (
-                        <Text style={styles.checkoutButtonText}>Place Order</Text>
-                    )}
+                    <Text style={styles.checkoutButtonText}>Proceed to Checkout</Text>
+                    <ChevronRight size={20} color="#fff" />
                 </TouchableOpacity>
             </View>
         </View>
@@ -250,75 +173,34 @@ const styles = StyleSheet.create({
         shadowRadius: 4,
         elevation: 10,
     },
-    addressSection: {
-        marginBottom: 20,
-    },
-    sectionTitle: {
-        fontSize: 16,
-        fontWeight: '600',
-        marginBottom: 8,
-        color: '#374151',
-    },
-    inputContainer: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: '#f9fafb',
-        borderWidth: 1,
-        borderColor: '#e5e7eb',
-        borderRadius: 12,
-        paddingHorizontal: 12,
-    },
-    inputIcon: {
-        marginRight: 8,
-    },
-    input: {
-        flex: 1,
-        paddingVertical: 12,
-        fontSize: 16,
-    },
-    summary: {
-        marginBottom: 20,
-    },
     summaryRow: {
         flexDirection: 'row',
         justifyContent: 'space-between',
-        marginBottom: 8,
+        marginBottom: 16,
     },
     summaryLabel: {
-        color: '#6b7280',
-        fontSize: 14,
+        fontSize: 18,
+        fontWeight: '600',
+        color: '#374151',
     },
     summaryValue: {
-        color: '#1f2937',
-        fontSize: 14,
-        fontWeight: '500',
-    },
-    totalRow: {
-        marginTop: 8,
-        paddingTop: 8,
-        borderTopWidth: 1,
-        borderTopColor: '#e5e7eb',
-    },
-    totalLabel: {
         fontSize: 18,
         fontWeight: 'bold',
         color: '#1f2937',
-    },
-    totalValue: {
-        fontSize: 18,
-        fontWeight: 'bold',
-        color: '#ea580c',
     },
     checkoutButton: {
         backgroundColor: '#ea580c',
         padding: 16,
         borderRadius: 12,
+        flexDirection: 'row',
+        justifyContent: 'center',
         alignItems: 'center',
     },
     checkoutButtonText: {
         color: '#fff',
         fontSize: 18,
         fontWeight: 'bold',
+        marginRight: 8,
     },
 });
 

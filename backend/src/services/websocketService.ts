@@ -7,6 +7,7 @@ interface BroadcastMessage {
     type: string;
     payload: any;
     branchId?: string;
+    userId?: string;
 }
 
 export const initWebSocket = (server: HttpServer) => {
@@ -50,8 +51,15 @@ export const broadcast = (message: BroadcastMessage) => {
     if (message.branchId) {
         // Broadcast to specific branch room
         io.to(message.branchId).emit(message.type, message.payload);
-    } else {
-        // Broadcast to all
+    }
+
+    if (message.userId) {
+        // Broadcast to specific user room
+        io.to(message.userId).emit(message.type, message.payload);
+    }
+
+    if (!message.branchId && !message.userId) {
+        // Broadcast to all if no specific target
         io.emit(message.type, message.payload);
     }
 };

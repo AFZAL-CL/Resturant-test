@@ -4,16 +4,35 @@ import { useRoute, useNavigation } from '@react-navigation/native';
 import api from '../api/axios';
 import { CheckCircle, Clock, MapPin, Truck, ChevronLeft } from 'lucide-react-native';
 
+import { useSocket } from '../context/SocketContext';
+
 const OrderDetailsScreen = () => {
     const route = useRoute();
     const navigation = useNavigation();
     const { orderId } = route.params as { orderId: string };
     const [order, setOrder] = useState<any>(null);
     const [loading, setLoading] = useState(true);
+    const { socket } = useSocket();
 
     useEffect(() => {
         fetchOrderDetails();
     }, []);
+
+    useEffect(() => {
+        if (!socket) return;
+
+        const handleOrderUpdate = (updatedOrder: any) => {
+            if (updatedOrder._id === orderId) {
+                setOrder(updatedOrder);
+            }
+        };
+
+        socket.on('orderUpdated', handleOrderUpdate);
+
+        return () => {
+            socket.off('orderUpdated', handleOrderUpdate);
+        };
+    }, [socket, orderId]);
 
     const fetchOrderDetails = async () => {
         try {

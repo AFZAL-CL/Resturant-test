@@ -54,6 +54,12 @@ import OrderDetailsScreen from '../screens/OrderDetailsScreen';
 
 // ... imports
 
+import RegisterScreen from '../screens/RegisterScreen';
+import AddressScreen from '../screens/AddressScreen';
+import PaymentScreen from '../screens/PaymentScreen';
+
+// ... imports
+
 const AppNavigator = () => {
     const { isAuthenticated, isLoading } = useAuth();
 
@@ -73,9 +79,14 @@ const AppNavigator = () => {
                         <Stack.Screen name="CustomerTabs" component={CustomerTabs} />
                         <Stack.Screen name="OrderDetails" component={OrderDetailsScreen} />
                         <Stack.Screen name="Notifications" component={NotificationsScreen} />
+                        <Stack.Screen name="Address" component={AddressScreen} />
+                        <Stack.Screen name="Payment" component={PaymentScreen} />
                     </>
                 ) : (
-                    <Stack.Screen name="Login" component={LoginScreen} />
+                    <>
+                        <Stack.Screen name="Login" component={LoginScreen} />
+                        <Stack.Screen name="Register" component={RegisterScreen} />
+                    </>
                 )}
             </Stack.Navigator>
         </NavigationContainer>

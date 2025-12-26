@@ -261,7 +261,12 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response) => {
         // Broadcast status update
         // Re-fetch to populate driver details if just assigned
         const updatedOrder = await Order.findById(id).populate('driverId', 'name phone driverDetails');
-        broadcast({ type: 'orderUpdated', payload: updatedOrder, branchId: order.branchId.toString() });
+        broadcast({
+            type: 'orderUpdated',
+            payload: updatedOrder,
+            branchId: order.branchId.toString(),
+            userId: order.customerId?.toString()
+        });
 
         // Send Push Notification
         if (order.customerId) {

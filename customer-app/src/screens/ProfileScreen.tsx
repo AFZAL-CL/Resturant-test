@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, FlatList, StyleSheet, ActivityIndicator, TouchableOpacity, RefreshControl } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 import { Clock, MapPin, ChevronRight, Bell } from 'lucide-react-native';
@@ -9,10 +9,13 @@ const ProfileScreen = () => {
     const { user, logout } = useAuth();
     const [orders, setOrders] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
+    const [refreshing, setRefreshing] = useState(false);
 
-    useEffect(() => {
-        fetchMyOrders();
-    }, []);
+    useFocusEffect(
+        useCallback(() => {
+            fetchMyOrders();
+        }, [])
+    );
 
     const fetchMyOrders = async () => {
         try {
@@ -22,7 +25,13 @@ const ProfileScreen = () => {
             console.error('Error fetching orders:', error);
         } finally {
             setLoading(false);
+            setRefreshing(false);
         }
+    };
+
+    const onRefresh = () => {
+        setRefreshing(true);
+        fetchMyOrders();
     };
 
     const navigation = useNavigation();
@@ -104,6 +113,9 @@ const ProfileScreen = () => {
                     showsVerticalScrollIndicator={false}
                     ListEmptyComponent={
                         <Text style={styles.emptyText}>No orders yet</Text>
+                    }
+                    refreshControl={
+                        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#ea580c']} />
                     }
                 />
             </View>
