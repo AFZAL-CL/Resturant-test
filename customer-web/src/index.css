@@ -1,1 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Outfit:wght@300;400;500;600;700;800&family=Knewave&display=swap');
 @import "tailwindcss";
+
+@theme {
+    --font-display: "DM Serif Display", serif;
+    --font-body: "Outfit", sans-serif;
+    --font-knewave: "Knewave", system-ui;
+}
+
+:root {
+    font-family: 'Outfit', sans-serif;
+    background-color: #F5F1E8;
+    color: #4A2C2A;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #F5F1E8;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #D94F2B;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #B93F1F;
+}
+
+.font-serif-display {
+    font-family: var(--font-display);
+}
+
+.knewave-regular {
+    font-family: "Knewave", system-ui;
+    font-weight: 400;
+    font-style: normal;
+}

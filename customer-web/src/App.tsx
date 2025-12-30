@@ -13,7 +13,7 @@ import DineIn from './pages/DineIn';
 import QRHandler from './pages/QRHandler';
 import DriverDashboard from './pages/DriverDashboard';
 import ProtectedRoute from './components/ProtectedRoute';
-import Navbar from './components/Navbar';
+
 import FloatingTrackButton from './components/FloatingTrackButton';
 import InstallPrompt from './components/InstallPrompt';
 import { useAuth } from './context/AuthContext';
@@ -32,8 +32,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {!isDriver && <Navbar />}
-      <div className={!isDriver ? "pt-16" : ""}>
+      <div>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/menu/:branchId" element={<Menu />} />

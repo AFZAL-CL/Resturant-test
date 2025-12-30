@@ -1,101 +1,163 @@
-# Project Features & Functionality Documentation
+# Project Features & Architecture Documentation
 
-## 1. Technology Stack
-- **Frontend:** React.js, TypeScript, Tailwind CSS, Vite
-- **Backend:** Node.js, Express.js, TypeScript
-- **Database:** MongoDB (Mongoose ODM)
-- **Real-time Communication:** WebSocket (ws)
-- **Authentication:** JWT (JSON Web Tokens)
+## 1. Project Overview
+This project is a comprehensive, full-stack **Restaurant Management Ecosystem** designed to handle all aspects of a modern restaurant's operations. It integrates multiple platforms into a seamless experience:
+- **Customer Web & Mobile Apps**: For ordering, reservations, and tracking.
+- **Admin Web Panel**: For management, analytics, and kitchen operations.
+- **Driver Mobile App**: For efficient delivery management.
+- **Backend API**: The central nervous system connecting all interfaces.
 
----
+## 2. Technology Stack
 
-## 2. Customer Web Application
+### Backend (`/backend`)
+- **Runtime**: Node.js
+- **Framework**: Express.js
+- **Database**: MongoDB (via Mongoose ODM)
+- **Real-time Communication**: Socket.IO & WebSocket (`ws`)
+- **Authentication**: JWT (JSON Web Tokens) & BCryptJS
+- **Validation**: Zod
+- **Notifications**: Web Push
+- **Language**: TypeScript
 
-### Authentication
-- **User Registration:** Sign up with name, email, phone, and password.
-- **Login:** Secure login with JWT token management.
-- **Guest Checkout:** Ability to place orders without an account (requires name/phone).
+### Frontend - Customer Web (`/customer-web`) & Admin Web (`/admin-web`)
+- **Framework**: React 19 (Vite)
+- **Styling**: Tailwind CSS v4, `clsx`, `tailwind-merge`
+- **Animations**: Framer Motion, GSAP
+- **Routing**: React Router DOM v7
+- **Icons**: Lucide React
+- **Maps**: Leaflet / React Leaflet
+- **HTTP Client**: Axios
+- **Language**: TypeScript
 
-### Menu & Ordering
-- **Browse Menu:** View items by category with images and prices.
-- **Cart Management:** Add/remove items, adjust quantities, view subtotal.
-- **Checkout Modes:**
-    1.  **Delivery:**
-        -   Input delivery address.
-        -   Automatic delivery fee calculation.
-    2.  **Takeaway:**
-        -   No delivery fee applied.
-        -   Pickup instruction.
-    3.  **Dine-In:**
-        -   **QR Code Scanning:** Scans table QR code to automatically select the table and branch.
-        -   **Floor Map Selection:** Interactive visual map to manually select available tables.
-        -   **Table Validation:** Prevents booking occupied or reserved tables.
-
-### Order Tracking
-- **Real-Time Status:** Live updates of order progress (Pending -> Preparing -> Ready -> ...).
-- **Mode-Specific Views:**
-    -   **Delivery:** Shows Driver Name, Phone, Vehicle Details, Live Location (Mock), and OTP for verification.
-    -   **Dine-In:** Shows Table Number. Includes **"Call for Service / Clean Table"** button to alert staff.
-    -   **Takeaway:** Shows pickup status.
-- **Polling & WebSockets:** Hybrid approach for robust status updates.
-
-### User Profile
-- **Order History:** View list of past orders with details.
-- **Profile Management:** View user details.
+### Mobile Apps - Driver (`/driver-app`) & Customer (`/customer-app`)
+- **Framework**: React Native (Expo)
+- **Language**: TypeScript
 
 ---
 
-## 3. Admin Web Panel
+## 3. Backend Architecture & API Features
 
-### Dashboard
-- **Analytics:** View key metrics like Total Sales, Total Orders, and Total Customers.
+The backend is structured around a robust MVC-like architecture with distinct controllers, models, and routes.
 
-### Order Management
-- **Order List:** View all orders sorted by recency.
-- **Filtering:** Filter orders by status (Pending, Preparing, Ready, Out for Delivery, Completed).
-- **Order Details:** Expandable cards showing:
-    -   Customer Name & Phone.
-    -   Order Items & Quantities.
-    -   Delivery Address / Table Number.
-    -   Assigned Driver (for delivery).
-- **Status Workflow Control:**
-    -   **Accept/Reject:** Approve pending orders.
-    -   **Kitchen Workflow:** Mark as Preparing -> Ready.
-    -   **Delivery Workflow:** Mark as Out for Delivery -> Delivered.
-    -   **Dine-In Workflow:** Mark as Served -> **Close & Free Table**.
-- **Service Requests:** Visual **pulsing red alert** on order cards when a customer requests service (e.g., "Clean Table").
-- **Table Management:** "Close & Free Table" action automatically updates the table status to 'Available' in the database.
+### Core Modules
+1.  **Authentication & User Management**
+    -   **Roles**: `admin`, `manager`, `staff`, `driver`, `customer`.
+    -   **Features**: Registration, Login, Profile Management, Role-based Access Control (RBAC).
+    -   **Driver Specifics**: Vehicle details, license number, availability status, real-time location tracking, earnings calculation.
+    -   **Customer Specifics**: Loyalty points, dietary preferences (vegetarian, spicy, allergies).
 
-### Driver Management
-- **Driver Assignment:** System automatically assigns available drivers to 'Ready' delivery orders.
-- **Manual Override:** (Implied) Ability to re-assign if needed.
-- **Availability Check:** Alerts admin if no drivers are available.
+2.  **Order Management**
+    -   **Types**: Dine-in, Takeaway, Delivery.
+    -   **Status Workflow**: `pending` -> `confirmed` -> `preparing` -> `ready` -> `picked_up` / `served` -> `out_for_delivery` -> `delivered` -> `completed`.
+    -   **Item Customization**: Support for modifiers (groups, options, prices).
+    -   **Delivery Logic**: Driver assignment (with rejection handling), OTP verification, Proof of Delivery (image), Geolocation tracking.
+    -   **Dine-in Logic**: Table association, Service requests (`clean_table`, `help`, `bill`).
+
+3.  **Menu Management**
+    -   Full CRUD for Menu Items.
+    -   Categorization and Modifier Groups.
+    -   Pricing and Availability toggles.
+
+4.  **Restaurant Operations**
+    -   **Branch Management**: Support for multiple restaurant branches.
+    -   **Table Management**: Floor plan logic, table status, capacity.
+    -   **Reservations**: Booking tables, managing time slots, guest info.
+    -   **Kitchen Display System (KDS)**: Item-level status tracking (`pending`, `preparing`, `ready`, `served`).
+
+5.  **Financials & Analytics**
+    -   **Invoicing**: Generation and management of bills.
+    -   **Payments**: Support for Cash, Card, UPI, Wallet.
+    -   **Analytics**: Sales reports, performance metrics (implied by routes).
+
+6.  **Notifications**
+    -   Push notification subscription and delivery.
+    -   Real-time updates via Socket.IO for order status changes.
 
 ---
 
-## 4. Backend System
+## 4. Customer Web Application Features (`/customer-web`)
 
-### Authentication & Security
-- **Role-Based Access Control (RBAC):** Distinct permissions for Admin, Manager, Staff, Driver, and Customer.
-- **Token Verification:** Middleware to protect API routes.
+A modern, responsive web application for customers to interact with the restaurant.
 
-### Order Processing Logic
-- **Status Transitions:** Enforced valid status changes.
-- **Auto-Assignment:** Logic to find the first available driver and assign them to a delivery order.
-- **Service Requests:** Endpoint to handle and broadcast customer service requests.
+### Key Pages & Flows
+-   **Home / Landing Page** (`Home.tsx`):
+    -   Hero section with animations.
+    -   Featured items or promotions.
+-   **Menu & Ordering** (`Menu.tsx`, `Cart.tsx`):
+    -   Browse menu by categories.
+    -   Customize items (modifiers).
+    -   Add to cart and manage quantities.
+-   **Checkout & Payment** (`Checkout.tsx`):
+    -   Delivery address selection/input.
+    -   Payment method selection.
+    -   Order summary and confirmation.
+-   **Order Tracking** (`TrackOrder.tsx`, `OrderTracking.tsx`):
+    -   Real-time status updates.
+    -   Driver location tracking on map (Leaflet).
+    -   OTP display for delivery verification.
+-   **Table Services** (`BookTable.tsx`, `DineIn.tsx`, `QRHandler.tsx`):
+    -   Online table reservation.
+    -   QR code scanning for dine-in ordering.
+-   **User Account** (`Profile.tsx`, `Login.tsx`, `Register.tsx`):
+    -   Order history.
+    -   Saved addresses.
+    -   Profile settings.
 
-### Table Management Logic
-- **Vacancy Automation:** Automatically marks a table as 'Available' when the associated dine-in order is completed.
-- **Floor Map Data:** API to provide table layout and current status (Occupied/Available) to the frontend.
+---
 
-### Driver Logic
-- **Availability Toggle:** Drivers can go Online/Offline.
-- **Job Acceptance:** Logic for drivers to accept assigned jobs.
-- **OTP Verification:** Secure delivery completion using a unique 4-digit OTP.
-- **Earnings:** Tracks earnings per delivery.
+## 5. Admin Web Panel Features (`/admin-web`)
 
-### Real-Time Infrastructure
-- **WebSockets:** Broadcasts events for:
-    -   New Orders (to Admin/Kitchen).
-    -   Order Status Updates (to Customer).
-    -   Service Requests (to Admin).
+A powerful dashboard for restaurant staff and managers.
+
+### Key Modules
+-   **Dashboard** (`DashboardHome.tsx`): High-level metrics and active status.
+-   **Order Management** (`Orders.tsx`):
+    -   View all active orders.
+    -   Update order status.
+    -   Assign drivers manually.
+-   **Kitchen Display System** (`KitchenDisplay.tsx`):
+    -   Real-time view of incoming orders for the kitchen staff.
+    -   Mark items/orders as prepared.
+-   **Floor Plan Management** (`FloorPlan.tsx`):
+    -   Visual representation of the restaurant layout.
+    -   Manage table availability and assignments.
+-   **Staff Management** (`Staff.tsx`):
+    -   Manage employee accounts (waiters, chefs, drivers).
+    -   Role assignment.
+-   **Menu Management** (`Menu.tsx`):
+    -   Add/Edit/Delete menu items and prices.
+-   **Reservations** (`Reservations.tsx`):
+    -   View and manage table bookings.
+
+---
+
+## 6. Driver Mobile App Features (`/driver-app`)
+
+A dedicated mobile experience for delivery drivers.
+
+### Key Screens
+-   **Authentication** (`LoginScreen.tsx`): Secure login for drivers.
+-   **Dashboard** (`HomeScreen.tsx`):
+    -   Toggle availability (Online/Offline).
+    -   View assigned orders.
+-   **Order Execution** (`OrderDetailScreen.tsx`):
+    -   View customer details and delivery address.
+    -   Navigation integration.
+    -   Status updates (Pick up, Deliver).
+    -   OTP verification for secure delivery.
+-   **History & Earnings** (`OrderHistoryScreen.tsx`, `EarningsScreen.tsx`):
+    -   Track completed deliveries.
+    -   View daily/weekly earnings.
+
+---
+
+## 7. Customer Mobile App Features (`/customer-app`)
+
+A native mobile experience for customers, mirroring web functionality with mobile optimizations.
+
+### Key Screens
+-   **Home & Menu** (`HomeScreen.tsx`): Browse food and offers.
+-   **Cart & Checkout** (`CartScreen.tsx`, `PaymentScreen.tsx`, `AddressScreen.tsx`): Seamless ordering flow.
+-   **Order Management** (`OrderDetailsScreen.tsx`): Track active orders.
+-   **Reservations** (`ReservationScreen.tsx`): Book tables.
+-   **Profile & Settings** (`ProfileScreen.tsx`, `NotificationsScreen.tsx`): Manage account and preferences.
