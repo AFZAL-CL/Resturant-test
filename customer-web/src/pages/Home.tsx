@@ -7,7 +7,10 @@ import { useCart } from '../context/CartContext';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import premiumRestaurantImg from '../assets/premium_restaurant_dining_area.png';
+
 import ReservationCarousel from '../components/ReservationCarousel';
+import BestSellerMenu from '../components/BestSellerMenu';
+import BeerHero from '../components/BeerHero';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -185,6 +188,11 @@ const Home = () => {
                 </div>
             </div>
 
+            {/* Beer Hero Section */}
+            <BeerHero />
+
+
+
             {/* Content Section (The Collection) */}
             <div className="relative z-20 bg-[#111] text-white pt-32 pb-20 px-6 md:px-20">
                 <div className="max-w-4xl mx-auto text-center space-y-12 opacity-90">
@@ -222,6 +230,9 @@ const Home = () => {
 
             {/* Reservation Carousel Section */}
             <ReservationCarousel />
+
+            {/* Best Seller Menu Section */}
+            <BestSellerMenu />
 
             {/* Full Menu Grid (Adapted from old Home.tsx) */}
             <section id="full-menu" className="py-24 px-6 md:px-20 bg-[#0a0a0a] border-t border-white/5">

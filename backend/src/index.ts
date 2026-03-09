@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import dotenv from 'dotenv';
 import { createServer } from 'http';
 import mongoose from 'mongoose';
+import path from 'path'; // Added path import
 import { initWebSocket } from './services/websocketService';
 
 dotenv.config();
@@ -16,8 +17,12 @@ const io = initWebSocket(httpServer);
 // Middleware
 app.use(express.json({ limit: '50mb' }));
 app.use(cors());
-app.use(helmet());
+// Configure Helmet to allow cross-origin images if necessary, essentially relaxing it for this dev setup
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 app.use(morgan('dev'));
+
+// Static files
+app.use('/assets', express.static(path.join(__dirname, '../public/assets')));
 
 // Database Connection
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/restaurant-db';
