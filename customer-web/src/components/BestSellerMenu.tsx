@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import ScrollTrigger from 'gsap/ScrollTrigger';
 import Lenis from '@studio-freight/lenis';
@@ -13,6 +13,8 @@ import leafImg from '../assets/fork-leaf.png';
 import bgImg from '../assets/fork-bg.png';
 import bg2Img from '../assets/fork-bg2.png';
 import goldenGateImg from '../assets/golden-gate.png';
+import diningImg from '../assets/premium_restaurant_dining_area.png';
+import biryaniImg from '../assets/hero-biryani.png';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -24,14 +26,10 @@ const ASSETS = {
     leaf: leafImg,
     bg: bgImg,
     bg2: bg2Img,
-    goldenGate: goldenGateImg
+    goldenGate: goldenGateImg,
+    dining: diningImg,
+    biryani: biryaniImg,
 };
-
-const BESTSELLERS = [
-    { id: 1, name: "Wild Salmon", price: "$32", desc: "Pan seared with fennel pollen", img: "https://images.unsplash.com/photo-1599084993091-1cb5c0721cc6?auto=format&fit=crop&q=80&w=800" },
-    { id: 2, name: "Forest Mushroom", price: "$24", desc: "Foraged chanterelles & thyme", img: "https://images.unsplash.com/photo-1595231776515-ddffb1f4eb73?auto=format&fit=crop&q=80&w=800" },
-    { id: 3, name: "Elk Carpaccio", price: "$28", desc: "Juniper berry crust & oil", img: "https://images.unsplash.com/photo-1606850849929-45e0766aa080?auto=format&fit=crop&q=80&w=800" },
-];
 
 export default function BestSellerMenu() {
     const containerRef = useRef<HTMLDivElement>(null);
@@ -46,6 +44,20 @@ export default function BestSellerMenu() {
     const stone3Ref = useRef<HTMLDivElement>(null);
     const gateRef = useRef<HTMLDivElement>(null);
     const heroRef = useRef<HTMLElement>(null);
+
+    // Heritage section refs
+    const heritageSectionRef = useRef<HTMLElement>(null);
+    const heritageTaglineRef = useRef<HTMLSpanElement>(null);
+    const heritageTitleRef = useRef<HTMLHeadingElement>(null);
+    const heritageDescRef = useRef<HTMLDivElement>(null);
+    const heritageLineRef = useRef<HTMLDivElement>(null);
+
+    // Craft section refs
+    const craftSectionRef = useRef<HTMLElement>(null);
+    const craftTaglineRef = useRef<HTMLSpanElement>(null);
+    const craftTitleRef = useRef<HTMLHeadingElement>(null);
+    const craftDescRef = useRef<HTMLDivElement>(null);
+    const craftLineRef = useRef<HTMLDivElement>(null);
 
     // --- Smooth Scroll (Lenis) ---
     useEffect(() => {
@@ -160,6 +172,75 @@ export default function BestSellerMenu() {
         return () => ctx.revert();
     }, []);
 
+    // --- Heritage & Craft Section Text Animations ---
+    useEffect(() => {
+        const ctx = gsap.context(() => {
+            const textReveal = (
+                section: HTMLElement | null,
+                tagline: HTMLElement | null,
+                title: HTMLElement | null,
+                desc: HTMLElement | null,
+                line: HTMLElement | null
+            ) => {
+                if (!section) return;
+                const tl = gsap.timeline({
+                    scrollTrigger: {
+                        trigger: section,
+                        start: "top 75%",
+                        end: "top 30%",
+                        toggleActions: "play none none none",
+                    },
+                });
+
+                if (line) {
+                    tl.fromTo(line,
+                        { scaleX: 0, transformOrigin: "left center" },
+                        { scaleX: 1, duration: 1.4, ease: "power3.out" }
+                    );
+                }
+                if (tagline) {
+                    tl.fromTo(tagline,
+                        { opacity: 0, y: 20 },
+                        { opacity: 1, y: 0, duration: 1.2, ease: "power3.out" },
+                        "-=0.9"
+                    );
+                }
+                if (title) {
+                    tl.fromTo(title,
+                        { opacity: 0, y: 50 },
+                        { opacity: 1, y: 0, duration: 1.6, ease: "power3.out" },
+                        "-=0.9"
+                    );
+                }
+                if (desc) {
+                    tl.fromTo(desc.children,
+                        { opacity: 0, y: 30 },
+                        { opacity: 1, y: 0, duration: 1.4, ease: "power3.out", stagger: 0.25 },
+                        "-=1.0"
+                    );
+                }
+            };
+
+            textReveal(
+                heritageSectionRef.current,
+                heritageTaglineRef.current,
+                heritageTitleRef.current,
+                heritageDescRef.current,
+                heritageLineRef.current,
+            );
+
+            textReveal(
+                craftSectionRef.current,
+                craftTaglineRef.current,
+                craftTitleRef.current,
+                craftDescRef.current,
+                craftLineRef.current,
+            );
+        });
+
+        return () => ctx.revert();
+    }, []);
+
     // --- Magnetic Button ---
     useEffect(() => {
         // Optional: If we want magnetic effect on buttons
@@ -211,7 +292,7 @@ export default function BestSellerMenu() {
                         >
                             <div ref={forkRef} className="w-full origin-bottom">
                                 <img
-                                    src={ASSETS.fork} g
+                                    src={ASSETS.fork}
                                     alt="Fork"
                                     className="w-full h-auto drop-shadow-2xl"
                                 />
@@ -245,54 +326,91 @@ export default function BestSellerMenu() {
 
             </section>
 
-            {/* ================= BESTSELLERS GRID ================= */}
-            <section className="relative z-20 w-full py-24 px-6 md:px-12">
-                <div className="max-w-6xl mx-auto">
+            {/* ================= HERITAGE SECTION ================= */}
+            {/* Photo LEFT (no top/left padding), content RIGHT (title right-aligned) */}
+            <section ref={heritageSectionRef} className="relative z-20 w-full overflow-hidden bg-[#f4f1ea]">
+                <div className="flex flex-col md:flex-row items-stretch min-h-[80vh]">
 
-                    <div className="flex flex-col md:flex-row justify-between items-end mb-16 border-b border-stone-300 pb-8">
-                        <div>
-                            <h2 className="text-4xl md:text-6xl font-serif text-stone-900 mb-4 font-bold italic">
-                                Bestsellers
-                            </h2>
-                            <p className="text-stone-600 max-w-md text-lg">
-                                Curated selection of our most beloved dishes, featuring ingredients sourced directly from the wild.
+                    {/* Photo — flush to top and left edges */}
+                    <div className="w-full md:w-[55%] relative overflow-hidden" style={{ minHeight: '480px' }}>
+                        <img
+                            src={ASSETS.dining}
+                            alt="Our Heritage"
+                            className="absolute inset-0 w-full h-full object-cover"
+                            style={{ objectPosition: 'center' }}
+                        />
+                        {/* Subtle right-side fade into background */}
+                        <div className="absolute inset-y-0 right-0 w-16 bg-gradient-to-r from-transparent to-[#f4f1ea] hidden md:block" />
+                    </div>
+
+                    {/* Content — right-aligned */}
+                    <div className="w-full md:w-[45%] flex flex-col justify-center text-right px-10 md:px-16 py-16 md:py-24">
+                        <div ref={heritageLineRef} className="h-px bg-stone-400 mb-8 w-full" style={{ transformOrigin: 'left center' }} />
+
+                        <span ref={heritageTaglineRef} className="text-xs tracking-[0.3em] uppercase text-amber-700 mb-4 block opacity-0">
+                            Est. 1998
+                        </span>
+
+                        <h2 ref={heritageTitleRef} className="text-5xl md:text-7xl font-serif text-stone-900 font-bold italic leading-tight mb-8 opacity-0">
+                            Our<br />Heritage
+                        </h2>
+
+                        <div ref={heritageDescRef} className="space-y-5 text-stone-600 text-base md:text-lg leading-relaxed">
+                            <p className="opacity-0">
+                                Rooted in generations of culinary tradition, our restaurant was born from a singular passion — to honour the ancient flavours of the land and bring them to a modern table without compromise.
+                            </p>
+                            <p className="opacity-0">
+                                Every dish carries the memory of a grandmother's kitchen, a harvest season, and the patient wisdom of those who knew that true taste cannot be rushed. We source only from trusted farms and artisans who share our reverence for quality.
+                            </p>
+                            <p className="opacity-0">
+                                This is not merely dining. It is a celebration of where we come from — and an invitation to rediscover the richness of heritage, one plate at a time.
                             </p>
                         </div>
-                        <div className="mt-6 md:mt-0 text-right">
-                            <button className="magnetic-btn px-8 py-4 border border-stone-800 text-stone-800 text-xs font-bold tracking-widest uppercase hover:bg-stone-800 hover:text-white transition-all cursor-none pointer-events-auto">
-                                View Full Menu
-                            </button>
+                    </div>
+
+                </div>
+            </section>
+
+            {/* ================= THE CRAFT SECTION ================= */}
+            {/* Content LEFT, Photo RIGHT */}
+            <section ref={craftSectionRef} className="relative z-20 w-full overflow-hidden bg-[#edeae0]">
+                <div className="flex flex-col-reverse md:flex-row items-stretch min-h-[80vh]">
+
+                    {/* Content — left-aligned */}
+                    <div className="w-full md:w-[45%] flex flex-col justify-center text-left px-10 md:px-16 py-16 md:py-24">
+                        <div ref={craftLineRef} className="h-px bg-stone-400 mb-8 w-full" style={{ transformOrigin: 'left center' }} />
+
+                        <span ref={craftTaglineRef} className="text-xs tracking-[0.3em] uppercase text-amber-700 mb-4 block opacity-0">
+                            The Philosophy
+                        </span>
+
+                        <h2 ref={craftTitleRef} className="text-5xl md:text-7xl font-serif text-stone-900 font-bold italic leading-tight mb-8 opacity-0">
+                            The<br />Craft
+                        </h2>
+
+                        <div ref={craftDescRef} className="space-y-5 text-stone-600 text-base md:text-lg leading-relaxed">
+                            <p className="opacity-0">
+                                Mastery in our kitchen is never declared — it is quietly earned, night after night, through a devotion to craft that borders on obsession. Our chefs train for years before they are trusted with a signature dish.
+                            </p>
+                            <p className="opacity-0">
+                                We believe that great cooking is an act of restraint as much as abundance. The finest spice blend, the perfect simmer, the moment a sauce becomes something more — these are the invisible details that separate a meal from a memory.
+                            </p>
+                            <p className="opacity-0">
+                                From the tandoor to the tasting menu, every element on your plate has been considered, refined, and reconsidered. This is the craft we dedicate ourselves to, every single day.
+                            </p>
                         </div>
                     </div>
 
-                    {/* Grid */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-16">
-                        {BESTSELLERS.map((item) => (
-                            <div key={item.id} className="group cursor-none pointer-events-auto">
-                                <div className="relative overflow-hidden aspect-[3/4] mb-6 bg-stone-200">
-                                    <div className="absolute inset-0 bg-stone-900/10 group-hover:bg-transparent transition-colors z-10" />
-                                    <img
-                                        src={item.img}
-                                        alt={item.name}
-                                        className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                                    />
-                                </div>
-                                <div className="flex justify-between items-baseline mb-2">
-                                    <h3 className="text-2xl font-serif text-stone-800 group-hover:text-amber-700 transition-colors italic">
-                                        {item.name}
-                                    </h3>
-                                    <span className="font-sans text-stone-500 font-bold">{item.price}</span>
-                                </div>
-                                <p className="text-stone-500 text-sm tracking-wide">{item.desc}</p>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* Quote */}
-                    <div className="mt-32 text-center border-t border-stone-300 pt-16 pb-16">
-                        <h3 className="text-3xl italic text-stone-400 font-serif">
-                            "The wilderness holds answers to questions we have not yet learned to ask."
-                        </h3>
+                    {/* Photo — flush to top and right edges */}
+                    <div className="w-full md:w-[55%] relative overflow-hidden" style={{ minHeight: '480px' }}>
+                        <img
+                            src={ASSETS.biryani}
+                            alt="The Craft"
+                            className="absolute inset-0 w-full h-full object-cover"
+                            style={{ objectPosition: 'center' }}
+                        />
+                        {/* Subtle left-side fade into background */}
+                        <div className="absolute inset-y-0 left-0 w-16 bg-gradient-to-l from-transparent to-[#edeae0] hidden md:block" />
                     </div>
 
                 </div>
