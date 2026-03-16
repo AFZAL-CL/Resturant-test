@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useLayoutEffect, useState, useEffect } from 'react';
+import React, { useRef, useLayoutEffect } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import premiumRestaurantImg from '@/assets/premium_restaurant_dining_area.png'; // Make sure this path exists
@@ -8,23 +8,32 @@ import premiumRestaurantImg from '@/assets/premium_restaurant_dining_area.png'; 
 gsap.registerPlugin(ScrollTrigger);
 
 const HeroTraditional = () => {
-    const [isLoaded, setIsLoaded] = useState(false);
-
     // Refs
     const containerRef = useRef<HTMLDivElement>(null);
     const imageContainerRef = useRef<HTMLDivElement>(null);
     const whiteTextRef = useRef<HTMLDivElement>(null);
     const whiteTextContentRef = useRef<HTMLDivElement>(null);
     const blackTextRef = useRef<HTMLDivElement>(null);
-
-    useEffect(() => {
-        // Simple artificial load to trigger the reveal
-        const timer = setTimeout(() => setIsLoaded(true), 100);
-        return () => clearTimeout(timer);
-    }, []);
+    const imageRef = useRef<HTMLImageElement>(null);
 
     useLayoutEffect(() => {
-        if (!isLoaded) return;
+        if (
+            !containerRef.current ||
+            !imageContainerRef.current ||
+            !whiteTextRef.current ||
+            !whiteTextContentRef.current ||
+            !blackTextRef.current
+        ) {
+            return;
+        }
+
+        const imageEl = imageRef.current;
+        const refreshLocal = () => ScrollTrigger.refresh();
+        const rafId = window.requestAnimationFrame(refreshLocal);
+
+        if (imageEl && !imageEl.complete) {
+            imageEl.addEventListener('load', refreshLocal, { once: true });
+        }
 
         const ctx = gsap.context(() => {
             const tl = gsap.timeline({
@@ -34,6 +43,8 @@ const HeroTraditional = () => {
                     end: "+=150%", // Scroll distance
                     scrub: true,
                     pin: true,
+                    anticipatePin: 1,
+                    invalidateOnRefresh: true,
                 }
             });
 
@@ -57,18 +68,22 @@ const HeroTraditional = () => {
 
         }, containerRef);
 
-        return () => ctx.revert();
-    }, [isLoaded]);
+        return () => {
+            window.cancelAnimationFrame(rafId);
+            imageEl?.removeEventListener('load', refreshLocal);
+            ctx.revert();
+        };
+    }, []);
 
     return (
         <div ref={containerRef} className="relative h-screen w-full overflow-hidden">
             {/* Layer 1: Base (White BG, Black Text) */}
-            <div className="absolute inset-0 bg-[#F6F5F2] flex items-center justify-center">
+            <div className="absolute inset-0 bg-[#F5F1E8] flex items-center justify-center">
                 <div ref={blackTextRef} className="text-center z-10">
-                    <h1 className="text-[12vw] md:text-[15vw] leading-none font-[Italiana] text-[#1a1a1a]">
+                    <h1 className="text-[12vw] md:text-[15vw] leading-none font-[Italiana] text-[#111]">
                         PLATELY
                     </h1>
-                    <p className="text-[#1a1a1a] text-xs md:text-sm tracking-[0.4em] uppercase mt-4 font-sans">
+                    <p className="text-[#111] text-xs md:text-sm tracking-[0.4em] uppercase mt-4 font-sans">
                         Fine Dining Experience
                     </p>
                 </div>
@@ -81,6 +96,7 @@ const HeroTraditional = () => {
                 style={{ transform: 'translateY(60vh)' }}
             >
                 <img
+                    ref={imageRef}
                     src={premiumRestaurantImg.src}
                     alt="Premium Dining"
                     className="absolute inset-0 w-full h-full object-cover brightness-75"
@@ -92,10 +108,10 @@ const HeroTraditional = () => {
                     style={{ transform: 'translateY(-60vh)' }}
                 >
                     <div ref={whiteTextContentRef} className="text-center">
-                        <h1 className="text-[12vw] md:text-[15vw] leading-none font-[Italiana] text-[#F6F5F2]">
+                        <h1 className="text-[12vw] md:text-[15vw] leading-none font-[Italiana] text-[#F5F1E8]">
                             PLATELY
                         </h1>
-                        <p className="text-[#F6F5F2] text-xs md:text-sm tracking-[0.4em] uppercase mt-4 font-sans">
+                        <p className="text-[#F5F1E8] text-xs md:text-sm tracking-[0.4em] uppercase mt-4 font-sans">
                             Fine Dining Experience
                         </p>
                     </div>
@@ -103,7 +119,7 @@ const HeroTraditional = () => {
             </div>
 
             {/* Scroll Indicator */}
-            <div className={`absolute bottom-8 left-0 w-full text-center z-30 transition-opacity duration-500 ${isLoaded ? 'opacity-100' : 'opacity-0'}`}>
+            <div className="absolute bottom-8 left-0 w-full text-center z-30 transition-opacity duration-500 opacity-100">
                 <div className="inline-block text-[10px] tracking-[0.3em] uppercase text-white mix-blend-difference animate-bounce">
                     Scroll to Rise
                 </div>

@@ -192,18 +192,18 @@ export default function ReservationCarousel() {
     if (data.length === 0) return <div className="w-full h-screen bg-[#F5F1E8] flex items-center justify-center text-[#D94F2B]">LOADING...</div>;
 
     return (
-        <div className="relative w-[100vw] h-[130vh] overflow-hidden bg-[#F5F1E8] font-[Oswald]">
+        <div className="relative w-full h-[130vh] overflow-hidden bg-[#F5F1E8] font-[Oswald]">
             {/* Title */}
             <div className="absolute top-0 left-0 w-full h-full pointer-events-none z-10 p-10">
-                <h1 className="text-[clamp(4rem,15vw,12rem)] leading-[0.85] text-[#FF3300] m-10 pl-5 uppercase font-bold absolute top-[5%] left-0 whitespace-nowrap mix-blend-multiply opacity-90 font-[Italiana] z-0">
+                <h1 className="text-[clamp(4rem,15vw,12rem)] leading-[0.85] text-[#D94F2B] m-10 pl-5 uppercase font-bold absolute top-[5%] left-0 whitespace-nowrap mix-blend-multiply opacity-90 font-[Italiana] z-0">
                     RESERVATION<br />AREAS
                 </h1>
             </div>
 
             {/* Navigation */}
             <div className="absolute bottom-10 left-10 flex gap-5 z-[100]">
-                <button onClick={() => scrollToIndex('prev')} className="bg-transparent border-2 border-[#FF3300] text-[#FF3300] w-[60px] h-[60px] rounded-full text-2xl flex items-center justify-center transition-all hover:bg-[#FF3300] hover:text-white hover:scale-110">←</button>
-                <button onClick={() => scrollToIndex('next')} className="bg-transparent border-2 border-[#FF3300] text-[#FF3300] w-[60px] h-[60px] rounded-full text-2xl flex items-center justify-center transition-all hover:bg-[#FF3300] hover:text-white hover:scale-110">→</button>
+                <button onClick={() => scrollToIndex('prev')} className="bg-transparent border-2 border-[#D94F2B] text-[#D94F2B] w-[60px] h-[60px] rounded-full text-2xl flex items-center justify-center transition-all hover:bg-[#D94F2B] hover:text-white hover:scale-110">←</button>
+                <button onClick={() => scrollToIndex('next')} className="bg-transparent border-2 border-[#D94F2B] text-[#D94F2B] w-[60px] h-[60px] rounded-full text-2xl flex items-center justify-center transition-all hover:bg-[#D94F2B] hover:text-white hover:scale-110">→</button>
             </div>
 
             {/* Cards Track */}
@@ -224,16 +224,16 @@ export default function ReservationCarousel() {
 
                         <div className="card-info-container absolute bottom-[-40px] left-0 w-[500px] z-20 pointer-events-none">
                             <div className="card-shadow-layer absolute inset-0 bg-transparent rounded-[0_30px_30px_30px] shadow-[0_25px_50px_rgba(0,0,0,0.3)] opacity-0 translate-x-[-20px] transition-all duration-600" />
-                            <div className="card-mask-layer relative bg-[#FF3300] text-[#3e2b26] rounded-[0_30px_30px_30px] overflow-hidden opacity-0 translate-x-[-20px] transition-all duration-600">
+                            <div className="card-mask-layer relative bg-[#D94F2B] text-[#111] rounded-[0_30px_30px_30px] overflow-hidden opacity-0 translate-x-[-20px] transition-all duration-600">
                                 <div className="flex flex-col pb-5">
                                     <div className="anim-child p-[25px_25px_15px_25px] opacity-0 translate-y-5 transition-all duration-500">
-                                        <span className="bg-white text-[#3e2b26] px-2 py-1 text-[0.65rem] font-bold uppercase tracking-widest inline-block mb-1">RESTAURANT</span>
-                                        <h3 className="text-[2.2rem] my-1 leading-[0.95] uppercase text-[#3e2b26] font-[Italiana]">{item.name}</h3>
+                                        <span className="bg-[#F5F1E8] text-[#111] px-2 py-1 text-[0.65rem] font-bold uppercase tracking-widest inline-block mb-1">RESTAURANT</span>
+                                        <h3 className="text-[2.2rem] my-1 leading-[0.95] uppercase text-[#111] font-[Italiana]">{item.name}</h3>
                                         <p className="text-[0.9rem] font-bold uppercase m-0 opacity-80 tracking-wider">{item.subtitle || 'FINE DINING'}</p>
                                     </div>
 
                                     <div className="anim-child w-full px-[25px] opacity-0 translate-y-5 transition-all duration-500">
-                                        <svg width="100%" height="2"><line x1="0" y1="1" x2="100%" y2="1" stroke="#3e2b26" strokeWidth="1" strokeOpacity="0.2" /></svg>
+                                        <svg width="100%" height="2"><line x1="0" y1="1" x2="100%" y2="1" stroke="#111" strokeWidth="1" strokeOpacity="0.2" /></svg>
                                     </div>
 
                                     <div className="flex flex-col gap-3 px-[25px] pt-[15px]">
@@ -243,10 +243,10 @@ export default function ReservationCarousel() {
                                         </div>
 
                                         <div className="anim-child flex gap-2.5 pt-2.5 opacity-0 translate-y-5 transition-all duration-500">
-                                            <button className="bg-transparent text-[#3e2b26] border border-[rgba(62,43,38,0.3)] flex-grow flex justify-between items-center px-[15px] py-[10px] font-[Oswald] font-medium uppercase text-[0.85rem] transition-all hover:bg-[#3e2b26] hover:text-[#FF3300]">
+                                            <button className="bg-transparent text-[#111] border border-[rgba(17,17,17,0.3)] flex-grow flex justify-between items-center px-[15px] py-[10px] font-[Oswald] font-medium uppercase text-[0.85rem] transition-all hover:bg-[#111] hover:text-[#D94F2B]">
                                                 <span>RESERVE</span><span>→</span>
                                             </button>
-                                            <button className="w-[42px] h-[42px] min-w-[42px] rounded-full border border-[rgba(62,43,38,0.3)] bg-transparent text-[#3e2b26] flex items-center justify-center transition-all hover:bg-[#3e2b26] hover:text-[#FF3300] hover:rotate-90">
+                                            <button className="w-[42px] h-[42px] min-w-[42px] rounded-full border border-[rgba(17,17,17,0.3)] bg-transparent text-[#111] flex items-center justify-center transition-all hover:bg-[#111] hover:text-[#D94F2B] hover:rotate-90">
                                                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 0V12M0 6H12" stroke="currentColor" strokeWidth="2" /></svg>
                                             </button>
                                         </div>

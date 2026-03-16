@@ -1,9 +1,10 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element */
+
 import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowDown } from 'lucide-react';
 
 import forkImg from '@/assets/fork-1.png';
 import stone2Img from '@/assets/stone2.png';
@@ -21,7 +22,11 @@ const BESTSELLERS = [
     { id: 3, name: "Elk Carpaccio", price: "$28", desc: "Juniper berry crust & oil", img: "https://images.unsplash.com/photo-1606850849929-45e0766aa080?auto=format&fit=crop&q=80&w=800" },
 ];
 
-export default function BestSellerMenu() {
+interface BestSellerMenuProps {
+    onViewFullMenu: () => void;
+}
+
+export default function BestSellerMenu({ onViewFullMenu }: BestSellerMenuProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const cursorDot = useRef<HTMLDivElement>(null);
     const cursorOutline = useRef<HTMLDivElement>(null);
@@ -34,6 +39,10 @@ export default function BestSellerMenu() {
     const stone3Ref = useRef<HTMLDivElement>(null);
     const gateRef = useRef<HTMLDivElement>(null);
     const heroRef = useRef<HTMLElement>(null);
+    const heritageSectionRef = useRef<HTMLDivElement>(null);
+    const heritageTitleRef = useRef<HTMLHeadingElement>(null);
+    const heritagePara1Ref = useRef<HTMLParagraphElement>(null);
+    const heritagePara2Ref = useRef<HTMLParagraphElement>(null);
 
     // --- Custom Cursor ---
     useEffect(() => {
@@ -118,17 +127,36 @@ export default function BestSellerMenu() {
                 }
             });
 
+            const heritageItems = [heritageTitleRef.current, heritagePara1Ref.current, heritagePara2Ref.current].filter(Boolean);
+            gsap.fromTo(
+                heritageItems,
+                { autoAlpha: 0, y: 30 },
+                {
+                    autoAlpha: 1,
+                    y: 0,
+                    duration: 1.8,
+                    ease: "power3.out",
+                    stagger: 0.28,
+                    scrollTrigger: {
+                        trigger: heritageSectionRef.current,
+                        start: "top 90%",
+                        toggleActions: "play none none none",
+                        once: true,
+                    }
+                }
+            );
+
         }, containerRef);
 
         return () => ctx.revert();
     }, []);
 
     return (
-        <div ref={containerRef} className="relative w-full min-h-[220vh] bg-[#f4f1ea] font-serif cursor-none overflow-hidden text-stone-900">
+        <div ref={containerRef} className="relative w-full min-h-[220vh] bg-[#F5F1E8] font-serif cursor-none overflow-hidden text-[#111]">
 
             {/* CURSORS */}
-            <div ref={cursorDot} className="fixed top-0 left-0 w-2 h-2 bg-stone-900 rounded-full pointer-events-none z-[9999] -translate-x-1/2 -translate-y-1/2 mix-blend-difference" />
-            <div ref={cursorOutline} className="fixed top-0 left-0 w-10 h-10 border border-stone-900 rounded-full pointer-events-none z-[9998] -translate-x-1/2 -translate-y-1/2 opacity-50 transition-transform duration-100 ease-out" />
+            <div ref={cursorDot} className="fixed top-0 left-0 z-9999 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#111] pointer-events-none mix-blend-difference" />
+            <div ref={cursorOutline} className="fixed top-0 left-0 z-9998 h-10 w-10 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#111] opacity-50 pointer-events-none transition-transform duration-100 ease-out" />
 
             {/* GRAIN OVERLAY */}
             <div
@@ -162,38 +190,57 @@ export default function BestSellerMenu() {
                 </div>
 
                 {/* Scattered Ingredients */}
-                <div ref={leafRef} className="absolute top-[10%] right-[10%] w-[180px] z-30 pointer-events-none">
+                <div ref={leafRef} className="absolute top-[10%] right-[10%] z-30 w-45 pointer-events-none">
                     <img src={leafImg.src} alt="Leaf" className="w-full h-auto rotate-12 drop-shadow-lg" />
                 </div>
-                <div ref={stone2Ref} className="absolute top-[40%] left-[15%] w-[75px] z-20 opacity-90 pointer-events-none">
+                <div ref={stone2Ref} className="absolute top-[40%] left-[15%] z-20 w-18.75 opacity-90 pointer-events-none">
                     <img src={stone2Img.src} alt="Chickpea" className="w-full h-auto rotate-12 drop-shadow-md" />
                 </div>
-                <div ref={stone3Ref} className="absolute top-[50%] right-[18%] w-[60px] z-20 pointer-events-none">
+                <div ref={stone3Ref} className="absolute top-[50%] right-[18%] z-20 w-15 pointer-events-none">
                     <img src={stone3Img.src} alt="Chickpea" className="w-full h-auto -rotate-45 drop-shadow-md" />
                 </div>
-                <div ref={onionRef} className="absolute bottom-[-10%] left-[5%] w-[450px] z-30 pointer-events-none">
+                <div ref={onionRef} className="absolute bottom-[-10%] left-[5%] z-30 w-112.5 pointer-events-none">
                     <img src={onionImg.src} alt="Onion" className="w-full h-auto rotate-[-10deg] drop-shadow-xl" />
                 </div>
+            </section>
 
-                {/* Scroll Indicator */}
-                <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 text-stone-400 animate-bounce">
-                    <span className="text-[10px] tracking-widest uppercase">Scroll to Discover</span>
-                    <ArrowDown size={14} />
+            <section className="relative z-20 max-w-screen bg-[#f6f3ef]">
+                <div className="relative z-10 grid max-w-screen max-h-screen grid-cols-12 gap-6 px-6">
+                    <div className="col-span-12 -ml-8 overflow-hidden border border-black/40 shadow-lg lg:col-span-6 lg:h-200">
+                        <img src="/68af49e2f002d2c50022786b_Story%20Image-min.avif" alt="Signature dish" className="h-full w-full object-cover" />
+                    </div>
+
+                    <div ref={heritageSectionRef} className="col-span-12 flex items-center px-2 pb-8 pt-2 lg:col-span-6 lg:pb-12 lg:pt-4">
+                        <div className="max-w-2xl lg:ml-auto">
+                            <h3 ref={heritageTitleRef} className="mt-0 mb-6 text-right text-4xl font-serif leading-tight text-[#111] lg:text-6xl">
+                                Rooted in tradition, refined for today.
+                            </h3>
+                            <p ref={heritagePara1Ref} className="mb-4 text-base leading-relaxed text-[#111]/75 lg:text-lg">
+                                Our kitchen began with family recipes passed down across generations, shaped by seasonal harvests and open-fire cooking.
+                            </p>
+                            <p ref={heritagePara2Ref} className="text-base leading-relaxed text-[#111]/75 lg:text-lg">
+                                Every plate honors that legacy with local ingredients, patient technique, and the same warm hospitality that built our table from the start.
+                            </p>
+                        </div>
+                    </div>
                 </div>
             </section>
 
             {/* BESTSELLERS GRID */}
             <section className="relative z-20 w-full py-24 px-6 md:px-12">
                 <div className="max-w-6xl mx-auto">
-                    <div className="flex flex-col md:flex-row justify-between items-end mb-16 border-b border-stone-300 pb-8">
+                    <div className="flex flex-col md:flex-row justify-between items-end mb-16 border-b border-[#111]/20 pb-8">
                         <div>
-                            <h2 className="text-4xl md:text-6xl font-serif text-stone-900 mb-4 font-bold italic">Bestsellers</h2>
-                            <p className="text-stone-600 max-w-md text-lg">
+                            <h2 className="text-4xl md:text-6xl font-serif text-[#111] mb-4 font-bold italic">Bestsellers</h2>
+                            <p className="text-[#111]/60 max-w-md text-lg">
                                 Curated selection of our most beloved dishes, featuring ingredients sourced directly from the wild.
                             </p>
                         </div>
                         <div className="mt-6 md:mt-0 text-right">
-                            <button className="px-8 py-4 border border-stone-800 text-stone-800 text-xs font-bold tracking-widest uppercase hover:bg-stone-800 hover:text-white transition-all pointer-events-auto">
+                            <button
+                                onClick={onViewFullMenu}
+                                className="px-8 py-4 border border-[#111] text-[#111] text-xs font-bold tracking-widest uppercase hover:bg-[#D94F2B] hover:text-white hover:border-[#D94F2B] transition-all pointer-events-auto"
+                            >
                                 View Full Menu
                             </button>
                         </div>
@@ -202,21 +249,21 @@ export default function BestSellerMenu() {
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-16">
                         {BESTSELLERS.map((item) => (
                             <div key={item.id} className="group pointer-events-auto">
-                                <div className="relative overflow-hidden aspect-[3/4] mb-6 bg-stone-200">
-                                    <div className="absolute inset-0 bg-stone-900/10 group-hover:bg-transparent transition-colors z-10" />
+                                <div className="relative mb-6 aspect-3/4 overflow-hidden bg-stone-200">
+                                    <div className="absolute inset-0 bg-[#111]/10 group-hover:bg-transparent transition-colors z-10" />
                                     <img src={item.img} alt={item.name} className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
                                 </div>
                                 <div className="flex justify-between items-baseline mb-2">
-                                    <h3 className="text-2xl font-serif text-stone-800 group-hover:text-amber-700 transition-colors italic">{item.name}</h3>
-                                    <span className="font-sans text-stone-500 font-bold">{item.price}</span>
+                                    <h3 className="text-2xl font-serif text-[#111] group-hover:text-[#D94F2B] transition-colors italic">{item.name}</h3>
+                                    <span className="font-sans text-[#111]/50 font-bold">{item.price}</span>
                                 </div>
-                                <p className="text-stone-500 text-sm tracking-wide">{item.desc}</p>
+                                <p className="text-[#111]/60 text-sm tracking-wide">{item.desc}</p>
                             </div>
                         ))}
                     </div>
 
-                    <div className="mt-32 text-center border-t border-stone-300 pt-16 pb-16">
-                        <h3 className="text-3xl italic text-stone-400 font-serif">
+                    <div className="mt-32 text-center border-t border-[#111]/20 pt-16 pb-16">
+                        <h3 className="text-3xl italic text-[#111]/30 font-serif">
                             &quot;The wilderness holds answers to questions we have not yet learned to ask.&quot;
                         </h3>
                     </div>
