@@ -389,7 +389,9 @@ const Menu = () => {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Image URL</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">
+                                    Image URL <span className="text-gray-400 font-normal">(optional)</span>
+                                </label>
                                 <input
                                     type="url"
                                     value={formData.image}
