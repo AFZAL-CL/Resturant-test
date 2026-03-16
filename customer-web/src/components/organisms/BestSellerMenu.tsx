@@ -13,6 +13,7 @@ import onionImg from '@/assets/onion.png';
 import leafImg from '@/assets/fork-leaf.png';
 import bg2Img from '@/assets/fork-bg2.png';
 import goldenGateImg from '@/assets/golden-gate.png';
+import diningImg from '@/assets/premium_restaurant_dining_area.png';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -43,6 +44,11 @@ export default function BestSellerMenu({ onViewFullMenu }: BestSellerMenuProps) 
     const heritageTitleRef = useRef<HTMLHeadingElement>(null);
     const heritagePara1Ref = useRef<HTMLParagraphElement>(null);
     const heritagePara2Ref = useRef<HTMLParagraphElement>(null);
+
+    const craftSectionRef = useRef<HTMLDivElement>(null);
+    const craftTitleRef = useRef<HTMLHeadingElement>(null);
+    const craftPara1Ref = useRef<HTMLParagraphElement>(null);
+    const craftPara2Ref = useRef<HTMLParagraphElement>(null);
 
     // --- Custom Cursor ---
     useEffect(() => {
@@ -146,6 +152,25 @@ export default function BestSellerMenu({ onViewFullMenu }: BestSellerMenuProps) 
                 }
             );
 
+            const craftItems = [craftTitleRef.current, craftPara1Ref.current, craftPara2Ref.current].filter(Boolean);
+            gsap.fromTo(
+                craftItems,
+                { autoAlpha: 0, y: 30 },
+                {
+                    autoAlpha: 1,
+                    y: 0,
+                    duration: 1.8,
+                    ease: "power3.out",
+                    stagger: 0.28,
+                    scrollTrigger: {
+                        trigger: craftSectionRef.current,
+                        start: "top 90%",
+                        toggleActions: "play none none none",
+                        once: true,
+                    }
+                }
+            );
+
         }, containerRef);
 
         return () => ctx.revert();
@@ -223,6 +248,31 @@ export default function BestSellerMenu({ onViewFullMenu }: BestSellerMenuProps) 
                             </p>
                         </div>
                     </div>
+                </div>
+            </section>
+
+            {/* CRAFT SECTION — photo right, content left */}
+            <section className="relative z-20 max-w-screen bg-[#f6f3ef]">
+                <div className="relative z-10 grid max-w-screen max-h-screen grid-cols-12 gap-6 px-6">
+
+                    <div ref={craftSectionRef} className="col-span-12 flex items-center px-2 pb-8 pt-2 lg:col-span-6 lg:pb-12 lg:pt-4">
+                        <div className="max-w-2xl lg:mr-auto">
+                            <h3 ref={craftTitleRef} className="mt-0 mb-6 text-left text-4xl font-serif leading-tight text-[#111] lg:text-6xl">
+                                Crafted with intention, served with care.
+                            </h3>
+                            <p ref={craftPara1Ref} className="mb-4 text-base leading-relaxed text-[#111]/75 lg:text-lg">
+                                Each dish is assembled with a deliberate hand — layers of texture and flavour built slowly, the way our ancestors once cooked over ember and stone.
+                            </p>
+                            <p ref={craftPara2Ref} className="text-base leading-relaxed text-[#111]/75 lg:text-lg">
+                                We believe the dining room should feel like an extension of the kitchen: unhurried, intimate, and alive with the quiet pleasure of good food shared well.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div className="col-span-12 -mr-8 overflow-hidden border border-black/40 shadow-lg lg:col-span-6 lg:h-200">
+                        <img src={diningImg.src} alt="Restaurant dining area" className="h-full w-full object-cover" />
+                    </div>
+
                 </div>
             </section>
 
