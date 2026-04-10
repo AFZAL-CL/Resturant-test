@@ -1,13 +1,16 @@
 import express from 'express';
 import { getUsers, getUserById, updateUser, deleteUser } from '../controllers/userController';
-import { verifyToken, authorizeRole } from '../middleware/authMiddleware';
+import { authenticate, authorize } from '../middleware/authMiddleware';
+import { validateRequest } from '../middleware/validateRequest';
+import { updateUserSchema } from '../validators/user.validator';
 
 const router = express.Router();
 
-// Only admin/manager can manage users
-router.get('/', verifyToken, authorizeRole(['admin', 'manager']), getUsers);
-router.get('/:id', verifyToken, authorizeRole(['admin', 'manager']), getUserById);
-router.put('/:id', verifyToken, authorizeRole(['admin', 'manager']), updateUser);
-router.delete('/:id', verifyToken, authorizeRole(['admin']), deleteUser);
+router.use(authenticate);
+
+router.get('/', authorize('admin', 'manager'), getUsers);
+router.get('/:id', authorize('admin', 'manager'), getUserById);
+router.put('/:id', authorize('admin'), validateRequest({ body: updateUserSchema }), updateUser);
+router.delete('/:id', authorize('admin'), deleteUser);
 
 export default router;

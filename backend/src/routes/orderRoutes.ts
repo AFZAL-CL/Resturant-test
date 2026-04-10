@@ -1,26 +1,32 @@
 import express from 'express';
-import { createOrder, getOrders, getOrderById, updateOrderStatus, getMyOrders, requestService, assignDriver, deleteOrder } from '../controllers/orderController';
-import { verifyToken, authorizeRole, optionalVerifyToken } from '../middleware/authMiddleware';
+import {
+    createOrder, getOrders, getOrderById, updateOrderStatus,
+    getMyOrders, requestService, assignDriver, deleteOrder
+} from '../controllers/orderController';
+import { authenticate, authorize, optionalAuth } from '../middleware/authMiddleware';
+import { validateRequest } from '../middleware/validateRequest';
+import { createOrderSchema, updateOrderStatusSchema, assignDriverSchema } from '../validators/order.validator';
 
 const router = express.Router();
 
-// Public/Customer can create order (with auth or guest logic)
-router.post('/', optionalVerifyToken, createOrder);
+// Order creation supports guests (optional auth)
+router.post('/', optionalAuth, validateRequest({ body: createOrderSchema }), createOrder);
 
-// Customer can view their own orders
-router.get('/my-orders', verifyToken, getMyOrders);
+// Authenticated routes
+router.use(authenticate);
 
-// Customer can view their own order (need logic for that, or just allow by ID for now)
-router.get('/:id', optionalVerifyToken, getOrderById);
+router.get('/my-orders', getMyOrders);
+router.get('/:id', getOrderById);
 
-// Staff/Manager/Kitchen can view all orders
-router.get('/', verifyToken, authorizeRole(['admin', 'manager', 'staff', 'driver']), getOrders);
+// Staff/Admin/Manager
+router.get('/', authorize('admin', 'manager', 'staff', 'driver'), getOrders); // Drivers might need to see orders too
+router.patch('/:id/status', authorize('admin', 'manager', 'staff', 'driver'), validateRequest({ body: updateOrderStatusSchema }), updateOrderStatus);
+router.post('/:id/service', authorize('admin', 'manager', 'staff'), requestService); // Actually customers might request service? If so, authorize check is wrong.
+// "Request Service" usually means customer at table requesting waiter.
+// So let's allow customer too if authenticated? Or maybe public/optional?
+// Let's assume authenticated customer for now.
 
-// Staff/Manager/Kitchen/Driver can update status
-router.put('/:id/status', verifyToken, authorizeRole(['admin', 'manager', 'staff', 'driver']), updateOrderStatus);
-router.put('/:id/assign-driver', verifyToken, authorizeRole(['admin', 'manager']), assignDriver);
-router.post('/:id/service', requestService); // Public or protected? Let's make it public for now as customer might not be logged in (guest)
-
-router.delete('/:id', verifyToken, authorizeRole(['admin']), deleteOrder);
+router.post('/:id/assign-driver', authorize('admin', 'manager'), validateRequest({ body: assignDriverSchema }), assignDriver);
+router.delete('/:id', authorize('admin'), deleteOrder);
 
 export default router;

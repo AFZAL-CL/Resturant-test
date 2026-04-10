@@ -1,11 +1,19 @@
 import express from 'express';
 import { getLoyaltyPoints, redeemPoints } from '../controllers/loyaltyController';
-import { verifyToken, authorizeRole } from '../middleware/authMiddleware';
+import { authenticate } from '../middleware/authMiddleware';
+// Add validation for redeem
+import { validateRequest } from '../middleware/validateRequest';
+import { z } from 'zod';
 
 const router = express.Router();
 
-// Customer can view and redeem points
-router.get('/', verifyToken, getLoyaltyPoints);
-router.post('/redeem', verifyToken, redeemPoints);
+router.use(authenticate);
+
+router.get('/', getLoyaltyPoints);
+router.post('/redeem', validateRequest({
+    body: z.object({
+        pointsToRedeem: z.number().min(1)
+    })
+}), redeemPoints);
 
 export default router;

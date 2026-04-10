@@ -1,15 +1,15 @@
 import express from 'express';
 import { createBranch, getBranches, getBranchById, updateBranch } from '../controllers/branchController';
-import { verifyToken, authorizeRole } from '../middleware/authMiddleware';
+import { authenticate, authorize } from '../middleware/authMiddleware';
+import { validateRequest } from '../middleware/validateRequest';
+import { createBranchSchema, updateBranchSchema } from '../validators/branch.validator';
 
 const router = express.Router();
 
-// Public routes (or protected if needed)
 router.get('/', getBranches);
 router.get('/:id', getBranchById);
 
-// Protected routes
-router.post('/', verifyToken, authorizeRole(['admin']), createBranch);
-router.put('/:id', verifyToken, authorizeRole(['admin', 'manager']), updateBranch);
+router.post('/', authenticate, authorize('admin'), validateRequest({ body: createBranchSchema }), createBranch);
+router.put('/:id', authenticate, authorize('admin', 'manager'), validateRequest({ body: updateBranchSchema }), updateBranch);
 
 export default router;

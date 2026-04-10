@@ -1,69 +1,92 @@
-import express from 'express';
-import cors from 'cors';
-import helmet from 'helmet';
-import morgan from 'morgan';
-import dotenv from 'dotenv';
-import { createServer } from 'http';
 import mongoose from 'mongoose';
-import { initWebSocket } from './services/websocketService';
+import config from './config';
+import logger from './utils/logger';
+import { app, httpServer } from './app';
+import { CronService } from './services/cronService';
 
-dotenv.config();
+// ============================================================
+// Database Connection with Retry Logic
+// ============================================================
+async function connectDatabase(retries: number = config.mongoRetryAttempts): Promise<void> {
+    for (let attempt = 1; attempt <= retries; attempt++) {
+        try {
+            await mongoose.connect(config.mongoUri, {
+                maxPoolSize: config.mongoPoolSize,
+            });
+            logger.info('✅ Connected to MongoDB', { uri: config.mongoUri.replace(/\/\/.*@/, '//<credentials>@') });
+            return;
+        } catch (err) {
+            logger.error(`MongoDB connection attempt ${attempt}/${retries} failed`, {
+                error: (err as Error).message,
+            });
+            if (attempt === retries) {
+                logger.error('❌ Failed to connect to MongoDB after all retries. Exiting.');
+                process.exit(1);
+            }
+            // Exponential backoff: 1s, 2s, 4s, 8s, 16s
+            const delay = Math.min(1000 * Math.pow(2, attempt - 1), 16000);
+            logger.info(`Retrying in ${delay / 1000}s...`);
+            await new Promise((resolve) => setTimeout(resolve, delay));
+        }
+    }
+}
 
-const app = express();
-const httpServer = createServer(app);
-const io = initWebSocket(httpServer);
+// ============================================================
+// Graceful Shutdown
+// ============================================================
+function gracefulShutdown(signal: string): void {
+    logger.info(`${signal} received. Starting graceful shutdown...`);
 
-// Middleware
-app.use(express.json({ limit: '50mb' }));
-app.use(cors());
-app.use(helmet());
-app.use(morgan('dev'));
+    httpServer.close(async () => {
+        logger.info('HTTP server closed');
 
-// Database Connection
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/restaurant-db';
-mongoose.connect(MONGODB_URI)
-    .then(() => console.log('Connected to MongoDB'))
-    .catch((err) => console.error('MongoDB connection error:', err));
+        try {
+            await mongoose.connection.close();
+            logger.info('MongoDB connection closed');
+        } catch (err) {
+            logger.error('Error closing MongoDB connection', { error: (err as Error).message });
+        }
 
-import authRoutes from './routes/authRoutes';
-import branchRoutes from './routes/branchRoutes';
-import tableRoutes from './routes/tableRoutes';
-import reservationRoutes from './routes/reservationRoutes';
-import menuRoutes from './routes/menuRoutes';
-import orderRoutes from './routes/orderRoutes';
-import invoiceRoutes from './routes/invoiceRoutes';
-import deliveryRoutes from './routes/deliveryRoutes';
-import analyticsRoutes from './routes/analyticsRoutes';
-import loyaltyRoutes from './routes/loyaltyRoutes';
-import notificationRoutes from './routes/notificationRoutes';
+        logger.info('Graceful shutdown complete. Goodbye! 👋');
+        process.exit(0);
+    });
 
-import driverRoutes from './routes/driverRoutes';
+    // Force shutdown after 30 seconds
+    setTimeout(() => {
+        logger.error('Graceful shutdown timed out. Forcing exit.');
+        process.exit(1);
+    }, 30000);
+}
 
-import userRoutes from './routes/userRoutes';
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
-// Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/users', userRoutes);
-app.use('/api/branches', branchRoutes);
-app.use('/api/tables', tableRoutes);
-app.use('/api/reservations', reservationRoutes);
-app.use('/api/menu', menuRoutes);
-app.use('/api/orders', orderRoutes);
-app.use('/api/invoices', invoiceRoutes);
-app.use('/api/delivery', deliveryRoutes);
-app.use('/api/analytics', analyticsRoutes);
-app.use('/api/loyalty', loyaltyRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/driver', driverRoutes);
-
-export { io };
-app.get('/', (req, res) => {
-    res.send('Restaurant Booking API is running');
+// Handle unhandled promise rejections
+process.on('unhandledRejection', (reason: any) => {
+    logger.error('Unhandled Promise Rejection', { error: reason?.message || reason });
 });
 
+// Handle uncaught exceptions
+process.on('uncaughtException', (error: Error) => {
+    logger.error('Uncaught Exception', { error: error.message, stack: error.stack });
+    process.exit(1);
+});
+
+// ============================================================
 // Start Server
-const PORT = process.env.PORT || 5000;
-httpServer.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-});
-// Server running - drivers added
+// ============================================================
+async function startServer(): Promise<void> {
+    await connectDatabase();
+
+    // Initialize background cron jobs
+    CronService.init();
+
+    httpServer.listen(config.port, () => {
+        logger.info(`🚀 Server running on port ${config.port}`, {
+            environment: config.env,
+            apiPrefix: config.apiPrefix,
+        });
+    });
+}
+
+startServer();

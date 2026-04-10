@@ -1,15 +1,15 @@
 import express from 'express';
 import { createReservation, getReservations, updateReservationStatus } from '../controllers/reservationController';
-import { verifyToken, authorizeRole } from '../middleware/authMiddleware';
-import { checkBranchAccess } from '../middleware/branchMiddleware';
+import { authenticate, authorize } from '../middleware/authMiddleware';
+import { validateRequest } from '../middleware/validateRequest';
+import { createReservationSchema, updateReservationStatusSchema } from '../validators/reservation.validator';
 
 const router = express.Router();
 
-// Public/Customer can create reservation (with auth)
-router.post('/', verifyToken, createReservation);
+router.use(authenticate);
 
-// Staff/Manager can view and update
-router.get('/', verifyToken, getReservations); // Add checkBranchAccess if branchId is in query? Middleware usually checks params.
-router.put('/:id/status', verifyToken, authorizeRole(['admin', 'manager', 'staff']), updateReservationStatus);
+router.post('/', validateRequest({ body: createReservationSchema }), createReservation);
+router.get('/', authorize('admin', 'manager', 'staff'), getReservations);
+router.patch('/:id/status', authorize('admin', 'manager', 'staff'), validateRequest({ body: updateReservationStatusSchema }), updateReservationStatus);
 
 export default router;

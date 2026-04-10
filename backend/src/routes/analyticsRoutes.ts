@@ -1,12 +1,16 @@
 import express from 'express';
-import { getDashboardStats, getRevenueAnalytics, getPeakHourAnalytics, getDriverPerformance } from '../controllers/analyticsController';
-import { verifyToken, authorizeRole } from '../middleware/authMiddleware';
+import {
+    getDashboardStats, getRevenueAnalytics, getPeakHourAnalytics, getDriverPerformance
+} from '../controllers/analyticsController';
+import { authenticate, authorize } from '../middleware/authMiddleware';
 
 const router = express.Router();
 
-router.get('/dashboard', verifyToken, authorizeRole(['admin', 'manager']), getDashboardStats);
-router.get('/revenue', verifyToken, authorizeRole(['admin', 'manager']), getRevenueAnalytics);
-router.get('/peak-hours', verifyToken, authorizeRole(['admin', 'manager']), getPeakHourAnalytics);
-router.get('/drivers', verifyToken, authorizeRole(['admin', 'manager']), getDriverPerformance);
+router.use(authenticate, authorize('admin', 'manager'));
+
+router.get('/dashboard', getDashboardStats);
+router.get('/revenue', getRevenueAnalytics);
+router.get('/peak-hours', getPeakHourAnalytics);
+router.get('/drivers', getDriverPerformance);
 
 export default router;

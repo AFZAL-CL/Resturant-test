@@ -7,10 +7,12 @@ export interface ITable extends Document {
     shape: 'round' | 'square' | 'rectangle';
     coordinates: { x: number; y: number };
     rotation: number;
+    floor: number;
     status: 'available' | 'reserved' | 'occupied' | 'dirty' | 'blocked';
     currentReservationId?: mongoose.Types.ObjectId;
-    lockedBy?: string; // Session ID or Device ID
+    lockedBy?: string;
     lockExpiresAt?: Date;
+    averageTurnTime?: number; // in minutes
 }
 
 const TableSchema: Schema = new Schema({
@@ -23,6 +25,7 @@ const TableSchema: Schema = new Schema({
         y: { type: Number, default: 0 }
     },
     rotation: { type: Number, default: 0 },
+    floor: { type: Number, default: 1 },
     status: {
         type: String,
         enum: ['available', 'reserved', 'occupied', 'dirty', 'blocked'],
@@ -30,10 +33,11 @@ const TableSchema: Schema = new Schema({
     },
     currentReservationId: { type: Schema.Types.ObjectId, ref: 'Reservation' },
     lockedBy: { type: String },
-    lockExpiresAt: { type: Date }
+    lockExpiresAt: { type: Date },
+    averageTurnTime: { type: Number },
 }, { timestamps: true });
 
-// Compound index to ensure unique table numbers per branch
 TableSchema.index({ branchId: 1, number: 1 }, { unique: true });
+TableSchema.index({ branchId: 1, floor: 1, status: 1 });
 
 export default mongoose.model<ITable>('Table', TableSchema);

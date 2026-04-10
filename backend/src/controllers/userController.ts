@@ -1,66 +1,48 @@
 import { Request, Response } from 'express';
 import User from '../models/User';
 import bcrypt from 'bcryptjs';
+import { asyncHandler } from '../utils/asyncHandler';
+import ApiResponse from '../utils/ApiResponse';
+import { ApiError } from '../utils/ApiError';
 
-export const getUsers = async (req: Request, res: Response) => {
-    try {
-        const { role } = req.query;
-        const query: any = {};
-        if (role) {
-            query.role = role;
-        }
-        const users = await User.find(query).select('-password');
-        res.json(users);
-    } catch (error) {
-        res.status(500).json({ message: 'Error fetching users', error });
+export const getUsers = asyncHandler(async (req: Request, res: Response) => {
+    const { role } = req.query;
+    const query: any = {};
+    if (role) {
+        query.role = role;
     }
-};
+    const users = await User.find(query).select('-password');
+    return ApiResponse.success(res, users);
+});
 
-export const getUserById = async (req: Request, res: Response) => {
-    try {
-        const user = await User.findById(req.params.id).select('-password');
-        if (!user) {
-            return res.status(404).json({ message: 'User not found' });
-        }
-        res.json(user);
-    } catch (error) {
-        res.status(500).json({ message: 'Error fetching user', error });
+export const getUserById = asyncHandler(async (req: Request, res: Response) => {
+    const user = await User.findById(req.params.id).select('-password');
+    if (!user) throw ApiError.notFound('User');
+    return ApiResponse.success(res, user);
+});
+
+export const updateUser = asyncHandler(async (req: Request, res: Response) => {
+    const { name, email, phone, role, driverDetails, password } = req.body;
+    const updateData: any = { name, email, phone, role };
+
+    if (password) {
+        // Ideally should use AuthService.hashPassword
+        const salt = await bcrypt.genSalt(10);
+        updateData.password = await bcrypt.hash(password, salt);
     }
-};
 
-export const updateUser = async (req: Request, res: Response) => {
-    try {
-        const { name, email, phone, role, driverDetails, password } = req.body;
-        const updateData: any = { name, email, phone, role };
-
-        if (password) {
-            const salt = await bcrypt.genSalt(10);
-            updateData.password = await bcrypt.hash(password, salt);
-        }
-
-        if (role === 'driver' && driverDetails) {
-            updateData.driverDetails = driverDetails;
-        }
-
-        const user = await User.findByIdAndUpdate(req.params.id, updateData, { new: true }).select('-password');
-
-        if (!user) {
-            return res.status(404).json({ message: 'User not found' });
-        }
-        res.json(user);
-    } catch (error) {
-        res.status(500).json({ message: 'Error updating user', error });
+    if (role === 'driver' && driverDetails) {
+        updateData.driverDetails = driverDetails;
     }
-};
 
-export const deleteUser = async (req: Request, res: Response) => {
-    try {
-        const user = await User.findByIdAndDelete(req.params.id);
-        if (!user) {
-            return res.status(404).json({ message: 'User not found' });
-        }
-        res.json({ message: 'User deleted successfully' });
-    } catch (error) {
-        res.status(500).json({ message: 'Error deleting user', error });
-    }
-};
+    const user = await User.findByIdAndUpdate(req.params.id, updateData, { new: true }).select('-password');
+    if (!user) throw ApiError.notFound('User');
+
+    return ApiResponse.success(res, user, 'User updated successfully');
+});
+
+export const deleteUser = asyncHandler(async (req: Request, res: Response) => {
+    const user = await User.findByIdAndDelete(req.params.id);
+    if (!user) throw ApiError.notFound('User');
+    return ApiResponse.success(res, null, 'User deleted successfully');
+});

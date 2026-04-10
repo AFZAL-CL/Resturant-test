@@ -1,32 +1,30 @@
 import express from 'express';
 import {
-    assignDriver,
-    updateDriverLocation,
-    getDeliveryStatus,
-    getAvailableJobs,
-    getCurrentJob,
-    acceptJob,
-    verifyDeliveryOtp,
-    toggleAvailability,
-    rejectOrder
+    assignDriver, getAvailableJobs, getCurrentJob, acceptJob,
+    toggleAvailability, verifyDeliveryOtp, updateDriverLocation, rejectOrder, getDeliveryStatus
 } from '../controllers/deliveryController';
-import { verifyToken, authorizeRole, optionalVerifyToken } from '../middleware/authMiddleware';
+import { authenticate, authorize } from '../middleware/authMiddleware';
+import { validateRequest } from '../middleware/validateRequest';
+import { assignDriverSchema, verifyDeliveryOtpSchema, updateDriverLocationSchema } from '../validators/delivery.validator';
 
 const router = express.Router();
 
-// Admin/Manager assigns driver
-router.post('/assign', verifyToken, authorizeRole(['admin', 'manager']), assignDriver);
+// Public or Authenticated Customer
+router.get('/:orderId/status', getDeliveryStatus);
+
+// Authenticated Routes
+router.use(authenticate);
+
+// Admin/Manager
+router.post('/assign', authorize('admin', 'manager'), validateRequest({ body: assignDriverSchema }), assignDriver);
 
 // Driver Routes
-router.get('/jobs', verifyToken, authorizeRole(['driver']), getAvailableJobs);
-router.get('/current-job', verifyToken, authorizeRole(['driver']), getCurrentJob);
-router.post('/jobs/:orderId/accept', verifyToken, authorizeRole(['driver']), acceptJob);
-router.post('/jobs/:orderId/reject', verifyToken, authorizeRole(['driver']), rejectOrder);
-router.post('/jobs/:orderId/verify-otp', verifyToken, authorizeRole(['driver']), verifyDeliveryOtp);
-router.post('/location', verifyToken, authorizeRole(['driver']), updateDriverLocation);
-router.post('/toggle-availability', verifyToken, authorizeRole(['driver']), toggleAvailability);
-
-// Customer/Admin/Manager tracks delivery
-router.get('/:orderId', optionalVerifyToken, getDeliveryStatus);
+router.get('/jobs', authorize('driver'), getAvailableJobs);
+router.get('/current', authorize('driver'), getCurrentJob);
+router.post('/jobs/:orderId/accept', authorize('driver'), acceptJob);
+router.post('/jobs/:orderId/reject', authorize('driver'), rejectOrder);
+router.post('/availability', authorize('driver'), toggleAvailability);
+router.post('/verify/:orderId', authorize('driver', 'admin'), validateRequest({ body: verifyDeliveryOtpSchema }), verifyDeliveryOtp);
+router.post('/location', authorize('driver'), validateRequest({ body: updateDriverLocationSchema }), updateDriverLocation);
 
 export default router;

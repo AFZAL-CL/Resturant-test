@@ -1,128 +1,129 @@
 import { Request, Response } from 'express';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import User from '../models/User';
+import { AuthRequest } from '../middleware/authMiddleware';
+import { AuthService } from '../services/authService';
+import { ApiResponse } from '../utils/ApiResponse';
+import { asyncHandler } from '../utils/asyncHandler';
+import logger from '../utils/logger';
 
-export const register = async (req: Request, res: Response) => {
-    try {
-        const { name, email, phone, password, role, driverDetails } = req.body;
+// ============================================================
+// Auth Controller — Thin HTTP layer, delegates to AuthService
+// ============================================================
 
-        // Check if user exists
-        const existingUser = await User.findOne({ $or: [{ email }, { phone }] });
-        if (existingUser) {
-            return res.status(400).json({ message: 'User already exists with this email or phone.' });
-        }
+export const register = asyncHandler(async (req: Request, res: Response) => {
+    const { name, email, phone, password, role, driverDetails } = req.body;
 
-        // Hash password
-        const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(password, salt);
+    const result = await AuthService.register({
+        name, email, phone, password, role, driverDetails,
+    });
 
-        // Create user
-        const newUser = new User({
-            name,
-            email,
-            phone,
-            password: hashedPassword,
-            role: role || 'customer',
-            driverDetails: role === 'driver' ? {
-                ...driverDetails,
-                earnings: 0,
-                isAvailable: true
-            } : undefined
-        });
+    logger.info('User registered', { userId: result.user._id, role: result.user.role });
 
-        await newUser.save();
+    ApiResponse.created(res, {
+        user: {
+            id: result.user._id,
+            name: result.user.name,
+            email: result.user.email,
+            phone: result.user.phone,
+            role: result.user.role,
+        },
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+    }, 'Account created successfully');
+});
 
-        res.status(201).json({ message: 'User registered successfully.' });
-    } catch (error) {
-        res.status(500).json({ message: 'Server error', error });
+export const login = asyncHandler(async (req: Request, res: Response) => {
+    const { email, password } = req.body;
+
+    const result = await AuthService.login(email, password);
+
+    logger.info('User logged in', { userId: result.user._id });
+
+    ApiResponse.success(res, {
+        user: {
+            id: result.user._id,
+            name: result.user.name,
+            email: result.user.email,
+            phone: result.user.phone,
+            role: result.user.role,
+        },
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+    });
+});
+
+export const refreshToken = asyncHandler(async (req: Request, res: Response) => {
+    const { refreshToken: token } = req.body;
+
+    const result = await AuthService.refreshAccessToken(token);
+
+    ApiResponse.success(res, {
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+    });
+});
+
+export const logout = asyncHandler(async (req: AuthRequest, res: Response) => {
+    if (req.user?.id) {
+        await AuthService.logout(req.user.id);
     }
-};
+    ApiResponse.message(res, 'Logged out successfully');
+});
 
-export const login = async (req: Request, res: Response) => {
-    try {
-        const { email, password } = req.body;
-        console.log('Login attempt:', { email, password });
+export const forgotPassword = asyncHandler(async (req: Request, res: Response) => {
+    const { email } = req.body;
+    // Generate token but don't reveal whether the email exists for security
+    const { token, hashedToken, expires } = AuthService.generateResetToken();
 
-        // Find user
-        const user = await User.findOne({ email });
-        if (!user) {
-            return res.status(400).json({ message: 'Invalid credentials.' });
-        }
+    const User = (await import('../models/User')).default;
+    const user = await User.findOne({ email });
 
-        // Check password
-        if (!user.password) {
-            return res.status(400).json({ message: 'Invalid credentials. (No password set)' });
-        }
-        const isMatch = await bcrypt.compare(password, user.password);
-        if (!isMatch) {
-            return res.status(400).json({ message: 'Invalid credentials.' });
-        }
-
-        // Generate Access Token (Short-lived)
-        const accessToken = jwt.sign(
-            { id: user._id, role: user.role },
-            process.env.JWT_SECRET || 'default_secret',
-            { expiresIn: '15m' }
-        );
-
-        // Generate Refresh Token (Long-lived)
-        const refreshToken = jwt.sign(
-            { id: user._id },
-            process.env.JWT_REFRESH_SECRET || 'refresh_secret',
-            { expiresIn: '7d' }
-        );
-
-        // Store Refresh Token in DB (Simple approach: just one token per user for now, or array)
-        // Ideally we should have a separate RefreshToken model, but let's add a field to User for simplicity
-        // or just send it. But to invalidate, we need state.
-        // Let's assume we just verify signature for now, but for "better security" as requested,
-        // we should store it.
-        // Let's add 'refreshToken' field to User model first.
-        user.refreshToken = refreshToken;
+    if (user) {
+        user.passwordResetToken = hashedToken;
+        user.passwordResetExpires = expires;
         await user.save();
 
-        res.json({
-            token: accessToken,
-            refreshToken,
-            user: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                role: user.role,
-                driverDetails: user.driverDetails
-            }
-        });
-    } catch (error) {
-        res.status(500).json({ message: 'Server error', error });
+        // Email would be sent here with the token
+        const { EmailService } = await import('../services/emailService');
+        await EmailService.sendPasswordReset(email, `${process.env.FRONTEND_URL || 'http://localhost:3000'}/reset-password?token=${token}`);
     }
-};
 
-export const refreshToken = async (req: Request, res: Response) => {
-    try {
-        const { refreshToken } = req.body;
-        if (!refreshToken) {
-            return res.status(401).json({ message: 'Refresh Token is required' });
-        }
+    // Always return success to prevent email enumeration
+    ApiResponse.message(res, 'If an account exists with that email, a reset link has been sent.');
+});
 
-        // Verify token
-        const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET || 'refresh_secret') as any;
+export const resetPassword = asyncHandler(async (req: Request, res: Response) => {
+    const { token, password } = req.body;
 
-        // Check if user exists and token matches
-        const user = await User.findById(decoded.id);
-        if (!user || user.refreshToken !== refreshToken) {
-            return res.status(403).json({ message: 'Invalid Refresh Token' });
-        }
+    const crypto = await import('crypto');
+    const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
 
-        // Generate new Access Token
-        const accessToken = jwt.sign(
-            { id: user._id, role: user.role },
-            process.env.JWT_SECRET || 'default_secret',
-            { expiresIn: '15m' }
-        );
+    const User = (await import('../models/User')).default;
+    const user = await User.findOne({
+        passwordResetToken: hashedToken,
+        passwordResetExpires: { $gt: new Date() },
+    });
 
-        res.json({ token: accessToken });
-    } catch (error) {
-        res.status(403).json({ message: 'Invalid Refresh Token', error });
+    if (!user) {
+        return ApiResponse.error(res, 400, 'Invalid or expired reset token', 'INVALID_TOKEN');
     }
-};
+
+    user.password = await AuthService.hashPassword(password);
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+    user.failedLoginAttempts = 0;
+    user.lockUntil = undefined;
+    await user.save();
+
+    ApiResponse.message(res, 'Password reset successfully. You can now login.');
+});
+
+export const me = asyncHandler(async (req: AuthRequest, res: Response) => {
+    const User = (await import('../models/User')).default;
+    const user = await User.findById(req.user?.id).select('-password -refreshToken -passwordResetToken -emailVerificationToken');
+
+    if (!user) {
+        return ApiResponse.error(res, 404, 'User not found', 'NOT_FOUND');
+    }
+
+    ApiResponse.success(res, user);
+});

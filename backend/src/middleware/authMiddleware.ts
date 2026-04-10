@@ -1,6 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
+import config from '../config';
+import logger from '../utils/logger';
 import { IUser } from '../models/User';
+
+// ============================================================
+// Auth Middleware — JWT verification & role authorization
+// ============================================================
 
 export interface AuthRequest extends Request {
     user?: {
@@ -9,48 +15,64 @@ export interface AuthRequest extends Request {
     };
 }
 
-export const verifyToken = (req: AuthRequest, res: Response, next: NextFunction) => {
+export const authenticate = (req: AuthRequest, res: Response, next: NextFunction) => {
     const token = req.header('Authorization')?.replace('Bearer ', '');
 
     if (!token || token === 'null' || token === 'undefined') {
-        return res.status(401).json({ message: 'Access denied. No token provided.' });
+        return res.status(401).json({
+            success: false,
+            error: { code: 'UNAUTHORIZED', message: 'Access denied. No token provided.' },
+        });
     }
 
     try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET as string);
+        const decoded = jwt.verify(token, config.jwtSecret);
         req.user = decoded as any;
         next();
     } catch (error) {
-        console.error('Token verification failed:', error);
-        res.status(401).json({ message: 'Invalid token.' });
+        logger.warn('Token verification failed', { error: (error as Error).message });
+        res.status(401).json({
+            success: false,
+            error: { code: 'INVALID_TOKEN', message: 'Invalid or expired token.' },
+        });
     }
 };
 
-export const optionalVerifyToken = (req: AuthRequest, res: Response, next: NextFunction) => {
+export const optionalAuth = (req: AuthRequest, res: Response, next: NextFunction) => {
     const token = req.header('Authorization')?.replace('Bearer ', '');
 
-    if (token) {
+    if (token && token !== 'null' && token !== 'undefined') {
         try {
-            const decoded = jwt.verify(token, process.env.JWT_SECRET as string);
+            const decoded = jwt.verify(token, config.jwtSecret);
             req.user = decoded as any;
-        } catch (error) {
-            // Ignore invalid token for optional auth
-            console.warn('Optional auth: Invalid token ignored');
+        } catch {
+            // Silently ignore invalid token for optional auth
         }
     }
     next();
 };
 
-export const authorizeRole = (roles: string[]) => {
+export const authorize = (...roles: string[]) => {
     return (req: AuthRequest, res: Response, next: NextFunction) => {
         if (!req.user) {
-            return res.status(401).json({ message: 'Access denied. User not authenticated.' });
+            return res.status(401).json({
+                success: false,
+                error: { code: 'UNAUTHORIZED', message: 'Access denied. User not authenticated.' },
+            });
         }
 
         if (!roles.includes(req.user.role)) {
-            return res.status(403).json({ message: 'Access denied. Insufficient permissions.' });
+            return res.status(403).json({
+                success: false,
+                error: { code: 'FORBIDDEN', message: 'Access denied. Insufficient permissions.' },
+            });
         }
 
         next();
     };
 };
+
+// Backward compatibility aliases
+export const verifyToken = authenticate;
+export const optionalVerifyToken = optionalAuth;
+export const authorizeRole = (roles: string[]) => authorize(...roles);
